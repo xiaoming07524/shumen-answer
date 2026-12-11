@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>模拟答题页 - 作业助手测试</title>
+<style>
+  body { font-family: "Microsoft YaHei", sans-serif; margin: 0; padding: 20px; background: #f5f7fa; }
+  .exam-question-item { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+  .el-form-item__label { font-weight: 700; margin-bottom: 6px; }
+  .q-title { font-weight: 600; margin-bottom: 8px; }
+  .el-radio, .el-checkbox { display: block; padding: 4px 0; cursor: pointer; }
+  .el-radio input, .el-checkbox input { margin-right: 6px; }
+  .question-input, .short-input { width: 90%; min-height: 44px; margin: 4px 0; }
+  .el-dialog { display: none; position: fixed; left: 50%; top: 40%; transform: translate(-50%,-50%); background: #fff; padding: 24px; border: 1px solid #ddd; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+  #test-output { white-space: pre-wrap; background: #0f172a; color: #d1fae5; padding: 14px; border-radius: 8px; margin-top: 20px; font: 12px/1.6 Consolas, monospace; }
+</style>
+</head>
+<body>
+  <h2>模拟作业答题页</h2>
+
+  <div class="exam-question-item" id="question-101">
+    <div class="el-form-item__label">1.</div>
+    <div class="el-form-item__content">
+      <div class="q-title">1. 中国的首都是？</div>
+      <div class="q-content">
+        <div class="el-radio-group">
+          <label class="el-radio"><span class="el-radio__input"><input type="radio" name="q101" value="A"></span><span class="el-radio__label"><span class="question-prefix">A.</span><span class="q-item-span-content">北京</span></span></label>
+          <label class="el-radio"><span class="el-radio__input"><input type="radio" name="q101" value="B"></span><span class="el-radio__label"><span class="question-prefix">B.</span><span class="q-item-span-content">上海</span></span></label>
+          <label class="el-radio"><span class="el-radio__input"><input type="radio" name="q101" value="C"></span><span class="el-radio__label"><span class="question-prefix">C.</span><span class="q-item-span-content">广州</span></span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="exam-question-item" id="question-102">
+    <div class="el-form-item__label">2.</div>
+    <div class="el-form-item__content">
+      <div class="q-title">2. 下列哪些属于水果？</div>
+      <div class="q-content">
+        <div class="el-checkbox-group">
+          <label class="el-checkbox"><span class="el-checkbox__input"><input type="checkbox" name="q102" value="A"></span><span class="el-checkbox__label"><span class="question-prefix">A.</span><span class="q-item-span-content">苹果</span></span></label>
+          <label class="el-checkbox"><span class="el-checkbox__input"><input type="checkbox" name="q102" value="B"></span><span class="el-checkbox__label"><span class="question-prefix">B.</span><span class="q-item-span-content">白菜</span></span></label>
+          <label class="el-checkbox"><span class="el-checkbox__input"><input type="checkbox" name="q102" value="C"></span><span class="el-checkbox__label"><span class="question-prefix">C.</span><span class="q-item-span-content">香蕉</span></span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="exam-question-item" id="question-103">
+    <div class="el-form-item__label">3.</div>
+    <div class="el-form-item__content">
+      <div class="q-title">3. 请填写中国的首都：______，中国最大的城市：______。</div>
+      <div class="q-content">
+        <textarea class="question-input" placeholder="请输入1里面的答案，不超过50字。"></textarea>
+        <textarea class="question-input" placeholder="请输入2里面的答案，不超过50字。"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="exam-question-item" id="question-104">
+    <div class="el-form-item__label">4.</div>
+    <div class="el-form-item__content">
+      <div class="q-title">4. 请简述你选择这个答案的理由。</div>
+      <div class="q-content">
+        <textarea class="short-input" placeholder="请输入答案"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin:20px 0;">
+    <button class="el-button" id="submit-btn" type="button" onclick="document.getElementById('submit-dialog').style.display='block'">提交试卷</button>
+  </div>
+
+  <div class="el-dialog" id="submit-dialog">
+    <p>您确认要提交试卷吗？提交试卷后将无法进行修改。</p>
+    <button class="el-button" id="confirm-btn" type="button">确认提交</button>
+    <button class="el-button" type="button" onclick="document.getElementById('submit-dialog').style.display='none'">取消</button>
+  </div>
+
+  <pre id="test-output">扩展模式：由 CDP 驱动</pre>
+
+  <script>
+    window.PAGE_STATE = { q1: '', q2: [], q3: ['', ''], q4: '', submitted: false };
+
+    function readPageState() {
+      const r1 = document.querySelector('input[name="q101"]:checked');
+      window.PAGE_STATE.q1 = r1 ? r1.value : '';
+      window.PAGE_STATE.q2 = Array.prototype.slice.call(document.querySelectorAll('input[name="q102"]:checked')).map(function (i) { return i.value; }).sort();
+      window.PAGE_STATE.q3 = Array.prototype.slice.call(document.querySelectorAll('textarea.question-input')).map(function (t) { return t.value; });
+      const q4 = document.querySelector('.short-input');
+      window.PAGE_STATE.q4 = q4 ? q4.value : '';
+    }
+    document.addEventListener('change', readPageState);
+    document.addEventListener('input', readPageState);
+    document.getElementById('confirm-btn').addEventListener('click', function () {
+      window.PAGE_STATE.submitted = true;
+      document.getElementById('submit-dialog').style.display = 'none';
+    });
+
+    // chrome API 模拟：只实现 content.js 用到的部分
+    window.chrome = {
+      runtime: {
+        id: 'mock-extension',
+        lastError: null,
+        onMessage: { addListener: function () {} },
+        sendMessage: function (msg, cb) {
+          setTimeout(function () {
+            if (!msg || !msg.type) return cb({ ok: false });
+            if (msg.type === 'AA_GET_STATE') {
+              return cb({
+                ok: true,
+                bankCount: 0,
+                cacheCount: 0,
+                stats: { today: 0, ai: 0 },
+                settings: {
+                  mode: 'auto',
+                  ai: { baseUrl: 'https://api.deepseek.com/v1', apiKey: 'mock-key', model: 'mock-model', temperature: 0, timeout: 45000, useSearch: true, jsonMode: true },
+                  search: { enabled: false, limit: 8, timeout: 15000 },
+                  behavior: { concurrency: 2, autoFill: true, skipAnswered: false, overwrite: true, autoSubmit: false, autoSubmitDelay: 8, saveToBank: false, cache: false, cacheDays: 30 },
+                  panel: { collapsed: false }
+                }
+              });
+            }
+            if (msg.type === 'AA_SOLVE') {
+              const q = msg.question || {};
+              let answer = 'B';
+              if (q.type === 2) answer = 'AC';
+              else if (q.type === 3) answer = ['北京', '上海'];
+              else if (q.type === 4) answer = '这是简答题的模拟答案。';
+              return cb({ ok: true, answer: answer, confidence: 0.92, source: 'ai', sourceName: 'AI', reason: '模拟解题' });
+            }
+            return cb({ ok: true });
+          }, 40);
+        }
+      }
+    };
+  </script>
+</body>
+</html>

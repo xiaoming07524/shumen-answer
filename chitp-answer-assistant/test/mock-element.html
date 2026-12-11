@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Element UI 多选真实组件测试</title>
+<style>
+  body { font-family: "Microsoft YaHei", sans-serif; margin: 0; padding: 24px; background: #f5f7fa; }
+  .exam-question-item { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; }
+  .q-title { font-weight: 600; margin-bottom: 8px; }
+  .q-content { line-height: 1.9; }
+  .el-checkbox { display: block; margin: 4px 0; }
+  .question-prefix { margin-right: 4px; }
+  #test-output { white-space: pre-wrap; background: #0f172a; color: #d1fae5; padding: 14px; border-radius: 8px; margin-top: 20px; font: 12px/1.6 Consolas, monospace; }
+</style>
+</head>
+<body>
+  <h2>Element UI 真实 el-checkbox-group 测试</h2>
+
+  <div id="app">
+    <div class="exam-question-item" id="question-301">
+      <div class="el-form-item__label">1.</div>
+      <div class="el-form-item__content">
+        <div class="q-title">1. 下列哪些属于水果？</div>
+        <div class="q-content">
+          <el-checkbox-group v-model="answer.answerList" @change="onChange">
+            <el-checkbox v-for="it in items" :key="it.prefix" :label="it.prefix">
+              <span class="question-prefix">{{ it.prefix }}.</span>
+              <span class="q-item-span-content">{{ it.content }}</span>
+            </el-checkbox>
+          </el-checkbox-group>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <pre id="test-output">测试等待中…</pre>
+
+  <script src="vendor/vue.min.js"></script>
+  <script src="vendor/element-ui.js"></script>
+  <script>
+    window.chrome = {
+      runtime: {
+        id: 'mock-extension-3',
+        lastError: null,
+        onMessage: { addListener: function () {} },
+        sendMessage: function (msg, cb) {
+          setTimeout(function () {
+            if (msg.type === 'AA_GET_STATE') {
+              return cb({
+                ok: true, bankCount: 0, cacheCount: 0, stats: { today: 0, ai: 0 },
+                settings: {
+                  mode: 'auto',
+                  ai: { baseUrl: 'https://api.deepseek.com/v1', apiKey: 'mock', model: 'mock', temperature: 0, timeout: 45000, useSearch: false, jsonMode: true },
+                  search: { enabled: false, limit: 8, timeout: 15000 },
+                  behavior: { concurrency: 1, autoFill: true, skipAnswered: false, overwrite: true, autoSubmit: false, autoSubmitDelay: 8, saveToBank: false, cache: false, cacheDays: 30 },
+                  panel: { collapsed: false }
+                }
+              });
+            }
+            if (msg.type === 'AA_SOLVE') {
+              return cb({ ok: true, answer: 'AC', confidence: 0.95, source: 'ai', sourceName: 'AI', reason: '模拟' });
+            }
+            return cb({ ok: true });
+          }, 30);
+        }
+      }
+    };
+
+    window.VM = new Vue({
+      el: '#app',
+      data: {
+        items: [
+          { prefix: 'A', content: '苹果' },
+          { prefix: 'B', content: '白菜' },
+          { prefix: 'C', content: '香蕉' },
+          { prefix: 'D', content: '土豆' }
+        ],
+        answer: { answerList: [], completed: false }
+      },
+      methods: {
+        onChange: function (v) { this.answer.completed = v.length > 0; }
+      }
+    });
+  </script>
+
+  <script src="../lib/core.js"></script>
+  <script src="../content/content.js"></script>
+  <script>
+    (async function () {
+      var out = document.getElementById('test-output');
+      function waitFor(fn, ms, label) {
+        return new Promise(function (resolve, reject) {
+          var start = Date.now();
+          (function tick() {
+            var v = false;
+            try { v = fn(); } catch (e) { v = false; }
+            if (v) return resolve(v);
+            if (Date.now() - start > ms) return reject(new Error('超时：' + label));
+            setTimeout(tick, 60);
+          })();
+        });
+      }
+      function checkedDom() {
+        return Array.prototype.slice.call(document.querySelectorAll('input[type="checkbox"]:checked'))
+          .map(function (i) { return i.value; }).sort().join('');
+      }
+      function model() {
+        return VM.answer.answerList.slice().sort().join('');
+      }
+      try {
+        await waitFor(function () { return window.__AA_TEST__ && VM.$el; }, 9000, '初始化');
+
+        // 先复现：在同一个 tick 内连续点击 A、C，观察真实 Element UI 是否丢选项
+        var a = document.querySelector('input[value="A"]');
+        var c = document.querySelector('input[value="C"]');
+        a.click();
+        c.click();
+        await new Promise(function (r) { setTimeout(r, 400); });
+        var rapidDom = checkedDom();
+        var rapidModel = model();
+
+        // 再测：中间等待 300ms 的逐次点击
+        VM.answer.answerList = [];
+        await new Promise(function (r) { VM.$nextTick(r); });
+        await new Promise(function (r) { setTimeout(r, 200); });
+        a.click();
+        await new Promise(function (r) { setTimeout(r, 300); });
+        var stepA = 'model=' + model() + ',dom=' + checkedDom();
+        c.click();
+        await new Promise(function (r) { setTimeout(r, 300); });
+        var stepC = 'model=' + model() + ',dom=' + checkedDom();
+
+        // 重置
+        VM.answer.answerList = [];
+        await new Promise(function (r) { VM.$nextTick(r); });
+        await new Promise(function (r) { setTimeout(r, 200); });
+
+        window.__AA_TEST__.scan();
+        window.__AA_TEST__.solveAll();
+        await waitFor(function () {
+          var r = window.__AA_TEST__.getResults();
+          var keys = Object.keys(r);
+          return keys.length === 1 && r[keys[0]].status === 'done' && !window.__AA_TEST__.isBusy();
+        }, 20000, '解题');
+        await window.__AA_TEST__.fillAll();
+        await waitFor(function () { return checkedDom() === 'AC'; }, 8000, '填入 A+C');
+
+        var finalDom = checkedDom();
+        var finalModel = model();
+        var pass = finalDom === 'AC' && finalModel === 'AC';
+        out.textContent = (pass ? 'RESULT: PASS' : 'RESULT: FAIL') +
+          '\n快速点击 A+C 后 DOM: ' + rapidDom +
+          '\n快速点击 A+C 后 Vue model: ' + rapidModel +
+          '\n逐次点击 A 后: ' + stepA +
+          '\n再点 C 后: ' + stepC +
+          '\n修复后填入 DOM: ' + finalDom +
+          '\n修复后填入 Vue model: ' + finalModel;
+        out.setAttribute('data-result', pass ? 'PASS' : 'FAIL');
+      } catch (e) {
+        out.textContent = 'RESULT: FAIL\n' + (e && e.stack ? e.stack : e);
+        out.setAttribute('data-result', 'FAIL');
+      }
+    })();
+  </script>
+</body>
+</html>

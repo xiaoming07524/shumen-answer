@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>双模型冲突面板测试</title>
+<style>
+  body { font-family: "Microsoft YaHei", sans-serif; margin: 0; padding: 24px; background: #f5f7fa; }
+  .exam-question-item { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; }
+  .el-checkbox { display: block; padding: 5px 0; }
+  .el-checkbox input { margin-right: 6px; }
+  #test-output { white-space: pre-wrap; background: #0f172a; color: #d1fae5; padding: 14px; border-radius: 8px; margin-top: 20px; font: 12px/1.6 Consolas, monospace; }
+</style>
+</head>
+<body>
+  <h2>双模型答案不一致：面板选择测试</h2>
+
+  <div class="exam-question-item" id="question-401">
+    <div class="el-form-item__label">1.</div>
+    <div class="el-form-item__content">
+      <div class="q-title">1. 下列哪些属于水果？</div>
+      <div class="q-content">
+        <div class="el-checkbox-group">
+          <label class="el-checkbox"><span class="el-checkbox__input"><input type="checkbox" name="q401" value="A"></span><span class="el-checkbox__label"><span class="question-prefix">A.</span><span class="q-item-span-content">苹果</span></span></label>
+          <label class="el-checkbox"><span class="el-checkbox__input"><input type="checkbox" name="q401" value="B"></span><span class="el-checkbox__label"><span class="question-prefix">B.</span><span class="q-item-span-content">白菜</span></span></label>
+          <label class="el-checkbox"><span class="el-checkbox__input"><input type="checkbox" name="q401" value="C"></span><span class="el-checkbox__label"><span class="question-prefix">C.</span><span class="q-item-span-content">香蕉</span></span></label>
+          <label class="el-checkbox"><span class="el-checkbox__input"><input type="checkbox" name="q401" value="D"></span><span class="el-checkbox__label"><span class="question-prefix">D.</span><span class="q-item-span-content">土豆</span></span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <pre id="test-output">测试等待中…</pre>
+
+  <script>
+    window.chrome = {
+      runtime: {
+        id: 'mock-extension-4',
+        lastError: null,
+        onMessage: { addListener: function () {} },
+        sendMessage: function (msg, cb) {
+          setTimeout(function () {
+            if (msg.type === 'AA_GET_STATE') {
+              return cb({
+                ok: true, bankCount: 0, cacheCount: 0, stats: { today: 0, ai: 0 },
+                settings: {
+                  mode: 'ai',
+                  ai: { baseUrl: 'https://api.deepseek.com/v1', apiKey: 'a', model: 'model-a', temperature: 0, timeout: 45000, useSearch: false, jsonMode: true },
+                  aiB: { baseUrl: 'https://api.deepseek.com/v1', apiKey: 'b', model: 'model-b', temperature: 0, timeout: 45000, jsonMode: true },
+                  dual: { enabled: true },
+                  search: { enabled: false, limit: 8, timeout: 15000 },
+                  behavior: { concurrency: 1, autoFill: true, skipAnswered: false, overwrite: true, autoSubmit: false, autoSubmitDelay: 8, saveToBank: false, cache: false, cacheDays: 30 },
+                  panel: { collapsed: false }
+                }
+              });
+            }
+            if (msg.type === 'AA_SOLVE') {
+              if (/[?&]agree=1/.test(location.search)) {
+                return cb({
+                  ok: true, agreed: true, answer: 'AC', confidence: 0.9,
+                  source: 'dual', sourceName: '双模型一致', reason: '模型A与模型B答案一致',
+                  models: [
+                    { ok: true, label: 'A', labelName: '模型A', model: 'model-a', answer: 'AC', confidence: 0.9, reason: '模型 A 的依据' },
+                    { ok: true, label: 'B', labelName: '模型B', model: 'model-b', answer: 'AC', confidence: 0.92, reason: '模型 B 的依据' }
+                  ]
+                });
+              }
+              if (/[?&]single=1/.test(location.search)) {
+                return cb({
+                  ok: true, single: true, answer: 'A', confidence: 0.9,
+                  source: 'dual-single', sourceName: '仅一个模型', reason: '模型A答案',
+                  warning: '模型B失败：超时',
+                  models: [
+                    { ok: true, label: 'A', labelName: '模型A', model: 'model-a', answer: 'A', confidence: 0.9, reason: '模型 A 的依据' },
+                    { ok: false, label: 'B', labelName: '模型B', model: 'model-b', error: '超时' }
+                  ]
+                });
+              }
+              return cb({
+                ok: true,
+                conflict: true,
+                agreed: false,
+                answer: null,
+                source: 'dual-conflict',
+                sourceName: '答案不一致',
+                reason: '两个模型答案不一致，请选择一个',
+                models: [
+                  { ok: true, label: 'A', labelName: '模型A', model: 'model-a', answer: 'A', confidence: 0.9, reason: '模型 A 的依据' },
+                  { ok: true, label: 'B', labelName: '模型B', model: 'model-b', answer: 'C', confidence: 0.92, reason: '模型 B 的依据' }
+                ]
+              });
+            }
+            return cb({ ok: true });
+          }, 30);
+        }
+      }
+    };
+  </script>
+
+  <script src="../lib/core.js"></script>
+  <script src="../content/content.js"></script>
+  <script>
+    (async function () {
+      var out = document.getElementById('test-output');
+      function waitFor(fn, ms, label) {
+        return new Promise(function (resolve, reject) {
+          var start = Date.now();
+          (function tick() {
+            var v = false;
+            try { v = fn(); } catch (e) { v = false; }
+            if (v) return resolve(v);
+            if (Date.now() - start > ms) return reject(new Error('超时：' + label));
+            setTimeout(tick, 60);
+          })();
+        });
+      }
+      function checked() {
+        return Array.prototype.slice.call(document.querySelectorAll('input[name="q401"]:checked')).map(function (i) { return i.value; }).sort().join('');
+      }
+      function result() {
+        var r = window.__AA_TEST__.getResults();
+        var k = Object.keys(r)[0];
+        return r[k];
+      }
+      function chooseChips() {
+        var host = document.getElementById('aa-assist-host');
+        return host && host.shadowRoot ? Array.prototype.slice.call(host.shadowRoot.querySelectorAll('[data-act="choose"]')) : [];
+      }
+      try {
+        await waitFor(function () { return window.__AA_TEST__; }, 9000, '初始化');
+        window.__AA_TEST__.scan();
+        window.__AA_TEST__.solveAll();
+
+        if (/[?&]agree=1/.test(location.search)) {
+          await waitFor(function () {
+            var r = result();
+            return r && r.status === 'done' && !window.__AA_TEST__.isBusy();
+          }, 15000, '双模型一致结果');
+          await waitFor(function () { return checked() === 'AC'; }, 8000, '自动填入 AC');
+          var host = document.getElementById('aa-assist-host');
+          var root = host && host.shadowRoot;
+          var agreeChips = root ? Array.prototype.slice.call(root.querySelectorAll('.aa-chip.dual.agree')) : [];
+          var chooseChips = root ? Array.prototype.slice.call(root.querySelectorAll('[data-act="choose"]')) : [];
+          var statusText = root ? (root.querySelector('.aa-row .aa-status') || {}).textContent || '' : '';
+          var pass = checked() === 'AC' && agreeChips.length === 2 && chooseChips.length === 0 && statusText.indexOf('双模型一致') >= 0;
+          out.textContent = (pass ? 'RESULT: PASS' : 'RESULT: FAIL') +
+            '\n一致时自动填入: ' + checked() +
+            '\n显示两个模型答案: ' + agreeChips.length +
+            '\n可点选按钮数: ' + chooseChips.length +
+            '\n状态: ' + statusText;
+          out.setAttribute('data-result', pass ? 'PASS' : 'FAIL');
+          return;
+        }
+
+        if (/[?&]single=1/.test(location.search)) {
+          await waitFor(function () {
+            var r = result();
+            return r && r.status === 'single' && !window.__AA_TEST__.isBusy();
+          }, 15000, '仅一个模型结果');
+          var host2 = document.getElementById('aa-assist-host');
+          var root2 = host2 && host2.shadowRoot;
+          var failChips = root2 ? Array.prototype.slice.call(root2.querySelectorAll('.aa-chip.dual.fail')) : [];
+          var choose2 = root2 ? Array.prototype.slice.call(root2.querySelectorAll('[data-act="choose"]')) : [];
+          choose2[0].click();
+          await waitFor(function () { return checked() === 'A'; }, 8000, '采用成功模型');
+          var sPass = checked() === 'A' && failChips.length === 1 && choose2.length === 1;
+          out.textContent = (sPass ? 'RESULT: PASS' : 'RESULT: FAIL') +
+            '\n单模型失败槽位: ' + failChips.length +
+            '\n可点选答案: ' + choose2.length +
+            '\n采用后勾选: ' + checked();
+          out.setAttribute('data-result', sPass ? 'PASS' : 'FAIL');
+          return;
+        }
+
+        await waitFor(function () {
+          var r = result();
+          return r && r.status === 'conflict' && !window.__AA_TEST__.isBusy();
+        }, 15000, '冲突结果');
+        var noFill = checked() === '';
+        var chips1 = chooseChips();
+        var conflictPass = noFill && chips1.length === 2;
+
+        if (/[?&]preview=1/.test(location.search)) {
+          out.textContent = 'PREVIEW: 双模型冲突，M1/M2 两个选择';
+          out.setAttribute('data-result', 'PREVIEW');
+          return;
+        }
+
+        chips1[0].click();
+        await waitFor(function () { return checked() === 'A'; }, 8000, '采用 A');
+        var afterA = result();
+        var chips2 = chooseChips();
+
+        var switchError = '';
+        try {
+          chips2[1].click();
+          await new Promise(function (r) { setTimeout(r, 1800); });
+        } catch (e) {
+          switchError = String(e && e.stack ? e.stack : e);
+        }
+        var afterC = result();
+        var finalChecked = checked();
+        var pass = conflictPass && afterA.status === 'done' && afterA.answer === 'A' &&
+          chips2.length === 2 && afterC.status === 'done' && afterC.answer === 'C' && finalChecked === 'C';
+        out.textContent = (pass ? 'RESULT: PASS' : 'RESULT: FAIL') +
+          '\n冲突时未自动填入: ' + noFill +
+          '\n冲突时显示两个选择: ' + chips1.length +
+          '\n采用模型A后的答案: ' + (afterA && afterA.answer) +
+          '\n改选模型B后的答案: ' + (afterC && afterC.answer) +
+          '\n改选后 chips: ' + chips2.length +
+          '\n改选后勾选: ' + finalChecked +
+          '\n切换错误: ' + switchError +
+          '\n最终 result: ' + JSON.stringify(afterC);
+        out.setAttribute('data-result', pass ? 'PASS' : 'FAIL');
+      } catch (e) {
+        out.textContent = 'RESULT: FAIL\n' + (e && e.stack ? e.stack : e);
+        out.setAttribute('data-result', 'FAIL');
+      }
+    })();
+  </script>
+</body>
+</html>

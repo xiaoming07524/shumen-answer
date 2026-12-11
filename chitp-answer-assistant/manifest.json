@@ -1,0 +1,70 @@
+{
+  "manifest_version": 3,
+  "name": "作业助手 · ChitP",
+  "version": "1.0.5",
+  "description": "面向 stu.chitp.harbourmooc.com 的作业答题助手：识别题目、题库/必应/AI 搜索答案、自动填入并可选提交。",
+  "minimum_chrome_version": "109",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://stu.chitp.harbourmooc.com/*",
+    "https://cn.bing.com/*",
+    "https://www.bing.com/*",
+    "https://api.deepseek.com/*",
+    "https://api.openai.com/*",
+    "https://dashscope.aliyuncs.com/*",
+    "https://open.bigmodel.cn/*",
+    "https://api.moonshot.cn/*",
+    "https://api.siliconflow.cn/*"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://stu.chitp.harbourmooc.com/*"
+      ],
+      "js": [
+        "lib/core.js",
+        "content/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "作业助手 · ChitP",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "commands": {
+    "toggle-panel": {
+      "suggested_key": {
+        "default": "Alt+Shift+A"
+      },
+      "description": "展开 / 收起答题面板"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  width: 348px; background: #f8fafc; color: #111827;
+  font: 13px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+header {
+  display: flex; align-items: center; gap: 9px; padding: 13px 14px 12px;
+  background: linear-gradient(135deg, #1e3a8a, #1d4ed8 55%, #2563eb); color: #fff;
+}
+.logo {
+  width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.16);
+  border: 1px solid rgba(255,255,255,.35); display: grid; place-items: center;
+  font-weight: 800; font-size: 18px;
+}
+.title { flex: 1; min-width: 0; }
+.title b { display: block; font-size: 14px; }
+.title span { display: block; font-size: 10.5px; opacity: .75; margin-top: 1px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; box-shadow: 0 0 0 3px rgba(255,255,255,.15); }
+.dot.on { background: #4ade80; }
+.dot.err { background: #f87171; }
+
+.status { padding: 12px 14px 10px; background: #fff; border-bottom: 1px solid #eef2f7; }
+.page-title { font-size: 12.5px; font-weight: 700; }
+.page-desc { font-size: 11px; color: #6b7280; margin-top: 3px; line-height: 1.5; }
+.page-desc.warn { color: #b45309; }
+
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding: 11px 14px 4px; background: #fff; }
+.btn {
+  border: 1px solid #d1d5db; background: #fff; color: #374151; border-radius: 8px;
+  padding: 8px 9px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.btn:hover { background: #f9fafb; }
+.btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.btn.primary:hover { background: #1d4ed8; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.mini { display: flex; justify-content: space-around; padding: 10px 14px 12px; background: #fff; border-bottom: 1px solid #eef2f7; }
+.mini div { text-align: center; }
+.mini b { display: block; font-size: 17px; color: #2563eb; }
+.mini span { font-size: 10px; color: #6b7280; }
+
+.tips { padding: 10px 14px 2px; }
+.tips p { margin: 0 0 6px; font-size: 10.5px; color: #6b7280; line-height: 1.55; }
+.tips p.warn { color: #b45309; }
+
+footer { display: flex; justify-content: space-between; padding: 8px 14px 13px; }
+.link { border: 0; background: transparent; color: #2563eb; font-size: 11.5px; cursor: pointer; padding: 2px 0; }
+.link:hover { text-decoration: underline; }

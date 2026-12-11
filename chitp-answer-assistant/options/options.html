@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>作业助手 · 设置</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <div class="brand">
+        <div class="logo">A</div>
+        <div>
+          <h1>作业助手 <span>ChitP</span></h1>
+          <p>识别题目 · 题库/搜索/AI 解题 · 自动填入</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="btnSave" class="btn primary" type="button">保存设置</button>
+        <span id="saveStatus" class="save-status"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card hero">
+      <div>
+        <h2>先配置 AI，准确率最高</h2>
+        <p>不填 API Key 也能用：走「本地题库 + 必应搜索」；填了 Key 后，AI 会结合搜索摘要给出答案。Key 只保存在本机浏览器里。</p>
+      </div>
+      <div class="stats">
+        <div><b id="statBank">0</b><span>题库</span></div>
+        <div><b id="statToday">0</b><span>今日已答</span></div>
+        <div><b id="statAI">0</b><span>AI 调用</span></div>
+        <div><b id="statCache">0</b><span>缓存</span></div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <h2>解题模式</h2>
+        <div class="modes">
+          <label class="mode"><input type="radio" name="mode" value="auto"><span><b>自动</b><small>题库 → 搜索 → AI，推荐</small></span></label>
+          <label class="mode"><input type="radio" name="mode" value="ai"><span><b>优先 AI</b><small>AI + 搜索参考，准确率高</small></span></label>
+          <label class="mode"><input type="radio" name="mode" value="search"><span><b>只用搜索</b><small>不调用 AI，速度快</small></span></label>
+          <label class="mode"><input type="radio" name="mode" value="bank"><span><b>只用题库</b><small>完全离线，适合固定题库</small></span></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>AI 接口 A <span class="tag">主模型</span></h2>
+        <label class="check"><input id="dualEnabled" type="checkbox"> 启用双模型对比（还需配置下方模型 B）</label>
+        <p class="hint">两模型都成功且答案一致 → 自动填入；不一致 → 面板显示 M1/M2 两个答案，不自动填入，点一个采用。只有一个模型成功 → 显示成功者答案，不自动填入。</p>
+        <label class="field">
+          <span>服务商预设</span>
+          <select id="preset">
+            <option value="deepseek">DeepSeek（推荐，便宜）</option>
+            <option value="dashscope">阿里云百炼 / 通义千问</option>
+            <option value="zhipu">智谱 GLM</option>
+            <option value="moonshot">Moonshot Kimi</option>
+            <option value="openai">OpenAI</option>
+            <option value="siliconflow">硅基流动</option>
+            <option value="custom">自定义</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>API 地址</span>
+          <input id="baseUrl" type="text" spellcheck="false" placeholder="https://api.deepseek.com/v1">
+        </label>
+        <label class="field">
+          <span>API Key</span>
+          <div class="input-row">
+            <input id="apiKey" type="password" spellcheck="false" placeholder="sk-...">
+            <button id="toggleKey" class="btn tiny" type="button">显示</button>
+          </div>
+        </label>
+        <div class="two">
+          <label class="field"><span>模型名</span><input id="model" type="text" spellcheck="false" placeholder="deepseek-chat"></label>
+          <label class="field"><span>温度</span><input id="temperature" type="number" min="0" max="1.5" step="0.1" value="0"></label>
+        </div>
+        <div class="two">
+          <label class="field"><span>超时（秒）</span><input id="timeout" type="number" min="10" max="120" step="1" value="45"></label>
+          <label class="check"><input id="jsonMode" type="checkbox"> JSON 模式</label>
+        </div>
+        <label class="check"><input id="useSearch" type="checkbox"> AI 解题前先搜索，把摘要作为参考</label>
+        <div class="row-actions">
+          <button id="btnTest" class="btn" type="button">测试连接</button>
+          <span id="testResult" class="test-result"></span>
+        </div>
+        <p class="hint">DeepSeek Key 申请：platform.deepseek.com。若使用自定义地址，保存时浏览器会询问该域名的网络权限。</p>
+      </section>
+
+      <section class="card">
+        <h2>AI 接口 B <span class="tag">对比模型</span></h2>
+        <p class="hint">建议选一个不同厂商/不同型号的模型（例如 A 用 DeepSeek，B 用通义千问），这样对比更有意义。</p>
+        <label class="field">
+          <span>服务商预设</span>
+          <select id="presetB">
+            <option value="deepseek">DeepSeek</option>
+            <option value="dashscope">阿里云百炼 / 通义千问</option>
+            <option value="zhipu">智谱 GLM</option>
+            <option value="moonshot">Moonshot Kimi</option>
+            <option value="openai">OpenAI</option>
+            <option value="siliconflow">硅基流动</option>
+            <option value="custom">自定义</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>API 地址</span>
+          <input id="baseUrlB" type="text" spellcheck="false" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1">
+        </label>
+        <label class="field">
+          <span>API Key</span>
+          <div class="input-row">
+            <input id="apiKeyB" type="password" spellcheck="false" placeholder="sk-...">
+            <button id="toggleKeyB" class="btn tiny" type="button">显示</button>
+          </div>
+        </label>
+        <div class="two">
+          <label class="field"><span>模型名</span><input id="modelB" type="text" spellcheck="false" placeholder="qwen-plus"></label>
+          <label class="field"><span>超时（秒）</span><input id="timeoutB" type="number" min="10" max="120" step="1" value="45"></label>
+        </div>
+        <div class="row-actions">
+          <button id="btnTestB" class="btn" type="button">测试连接 B</button>
+          <span id="testResultB" class="test-result"></span>
+        </div>
+        <p class="hint">模型 B 使用同一道题独立作答；系统只比较最终答案，不比较推理过程。</p>
+      </section>
+
+      <section class="card">
+        <h2>搜索</h2>
+        <label class="check"><input id="searchEnabled" type="checkbox"> 启用必应网页搜索（RSS 接口）</label>
+        <div class="two">
+          <label class="field"><span>最多条数</span><input id="searchLimit" type="number" min="2" max="12" step="1" value="8"></label>
+          <label class="field"><span>超时（秒）</span><input id="searchTimeout" type="number" min="5" max="30" step="1" value="15"></label>
+        </div>
+        <p class="hint">搜索会发送题干和少量选项文字到必应。只使用搜索时，答案来自摘要里的「正确答案：X」或选项原文匹配，置信度通常不高，建议只作参考。</p>
+      </section>
+
+      <section class="card">
+        <h2>填写与提交</h2>
+        <div class="two">
+          <label class="field"><span>并发解题数</span><input id="concurrency" type="number" min="1" max="5" step="1" value="3"></label>
+          <label class="field"><span>自动提交倒计时（秒）</span><input id="autoSubmitDelay" type="number" min="3" max="60" step="1" value="8"></label>
+        </div>
+        <label class="check"><input id="autoFill" type="checkbox"> 每答完一题立即填入页面</label>
+        <label class="check"><input id="skipAnswered" type="checkbox"> 跳过页面上已有答案的题</label>
+        <label class="check"><input id="overwrite" type="checkbox"> 覆盖已有答案（谨慎）</label>
+        <label class="check"><input id="autoSubmit" type="checkbox"> 全部答完后自动提交试卷（危险）</label>
+        <label class="check"><input id="saveToBank" type="checkbox"> 把 AI/搜索答案自动存入题库（供下次复用）</label>
+        <label class="check"><input id="cache" type="checkbox"> 启用答案缓存</label>
+        <div class="two">
+          <label class="field"><span>缓存天数</span><input id="cacheDays" type="number" min="1" max="365" step="1" value="30"></label>
+          <div></div>
+        </div>
+        <p class="hint warn">平台会统计切屏次数，达到上限自动交卷。答题时不要切到其他标签页，也不要打开这个设置页。</p>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>本地题库 <span class="tag">离线匹配</span></h2>
+      <p class="hint">支持粘贴 JSON 数组，或每行一条「题目|答案」。题型会自动判断；题干越完整，匹配越准。答题时按题干相似度匹配，阈值 82%。</p>
+      <div class="two wide">
+        <label class="field">
+          <span>导入内容</span>
+          <textarea id="bankInput" rows="7" spellcheck="false" placeholder='马克思主义中国化时代化的最新成果是什么？|习近平新时代中国特色社会主义思想&#10;或者：[{"stem":"题目","answer":"A","type":1,"options":[{"key":"A","text":"..."}]}]'></textarea>
+        </label>
+        <div class="bank-side">
+          <div class="row-actions">
+            <button id="btnImport" class="btn primary" type="button">导入并合并</button>
+            <button id="btnExportJson" class="btn" type="button">导出 JSON</button>
+            <button id="btnExportCsv" class="btn" type="button">导出 CSV</button>
+            <button id="btnClearBank" class="btn danger" type="button">清空题库</button>
+          </div>
+          <div id="bankPreview" class="bank-preview"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>维护</h2>
+      <div class="row-actions">
+        <button id="btnClearCache" class="btn" type="button">清除答案缓存</button>
+        <button id="btnReset" class="btn danger" type="button">恢复默认设置</button>
+        <button id="btnOpenSite" class="btn" type="button">打开学习平台</button>
+      </div>
+      <p class="hint">隐私：API Key、题库、答案缓存都只保存在本机 <code>chrome.storage.local</code>；扩展没有自建服务器，不会把数据发到作者这里。请求只会发往你配置的 AI 接口、必应搜索和学习平台。</p>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="../lib/core.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

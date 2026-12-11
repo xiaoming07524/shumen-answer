@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>作业助手</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="logo">A</div>
+    <div class="title">
+      <b>作业助手</b>
+      <span>ChitP · 识别 / 搜索 / 作答</span>
+    </div>
+    <span id="dot" class="dot"></span>
+  </header>
+
+  <section class="status">
+    <div id="pageTitle" class="page-title">检查当前页面…</div>
+    <div id="pageDesc" class="page-desc">正在读取标签页</div>
+  </section>
+
+  <section class="actions">
+    <button id="btnPanel" class="btn primary" type="button">打开答题面板</button>
+    <button id="btnRun" class="btn" type="button">扫描并智能答题</button>
+  </section>
+
+  <section class="mini">
+    <div><b id="mCount">0</b><span>识别题目</span></div>
+    <div><b id="mBank">0</b><span>本地题库</span></div>
+    <div><b id="mToday">0</b><span>今日已答</span></div>
+  </section>
+
+  <section class="tips">
+    <p>第一次使用请先在设置里填 AI API Key；不填也能用题库 + 必应搜索。双模型对比可在设置里开启。</p>
+    <p class="warn">答题时不要切屏，平台会统计切屏次数。</p>
+  </section>
+
+  <footer>
+    <button id="btnOptions" class="link" type="button">设置与题库</button>
+    <button id="btnSite" class="link" type="button">打开学习平台</button>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

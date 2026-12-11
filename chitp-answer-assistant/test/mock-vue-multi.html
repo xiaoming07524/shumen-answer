@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>模拟 Vue 多选延迟回写</title>
+<style>
+  body { font-family: "Microsoft YaHei", sans-serif; margin: 0; padding: 24px; background: #f5f7fa; }
+  .exam-question-item { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; }
+  .el-checkbox { display: block; padding: 5px 0; cursor: pointer; }
+  .el-checkbox input { margin-right: 6px; }
+  #test-output { white-space: pre-wrap; background: #0f172a; color: #d1fae5; padding: 14px; border-radius: 8px; margin-top: 20px; font: 12px/1.6 Consolas, monospace; }
+</style>
+</head>
+<body>
+  <h2>模拟 Vue 多选：连续点击会丢选项</h2>
+
+  <div class="exam-question-item" id="question-201">
+    <div class="el-form-item__label">1.</div>
+    <div class="el-form-item__content">
+      <div class="q-title">1. 下列哪些属于水果？</div>
+      <div class="q-content">
+        <div class="el-checkbox-group">
+          <label class="el-checkbox"><span class="el-checkbox__input"><input type="checkbox" name="q201" value="A"></span><span class="el-checkbox__label"><span class="question-prefix">A.</span><span class="q-item-span-content">苹果</span></span></label>
+          <label class="el-checkbox"><span class="el-checkbox__input"><input type="checkbox" name="q201" value="B"></span><span class="el-checkbox__label"><span class="question-prefix">B.</span><span class="q-item-span-content">白菜</span></span></label>
+          <label class="el-checkbox"><span class="el-checkbox__input"><input type="checkbox" name="q201" value="C"></span><span class="el-checkbox__label"><span class="question-prefix">C.</span><span class="q-item-span-content">香蕉</span></span></label>
+          <label class="el-checkbox"><span class="el-checkbox__input"><input type="checkbox" name="q201" value="D"></span><span class="el-checkbox__label"><span class="question-prefix">D.</span><span class="q-item-span-content">土豆</span></span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <pre id="test-output">测试等待中…</pre>
+
+  <script>
+    // 模拟 Element UI el-checkbox-group：
+    // group 的 props 要等下一次渲染才更新，连续 change 会基于旧 groupValue 覆盖。
+    window.ANSWER_STATE = [];
+    var groupValue = [];
+    var model = [];
+    var renderTimer = null;
+
+    function syncDom() {
+      Array.prototype.forEach.call(document.querySelectorAll('input[name="q201"]'), function (inp) {
+        inp.checked = groupValue.indexOf(inp.value) >= 0;
+      });
+    }
+    function scheduleRender() {
+      if (renderTimer) return;
+      renderTimer = setTimeout(function () {
+        renderTimer = null;
+        groupValue = model.slice();
+        syncDom();
+      }, 60);
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="q201"]'), function (inp) {
+      inp.addEventListener('change', function () {
+        var key = inp.value;
+        var next = groupValue.slice(); // 关键：旧 props
+        var idx = next.indexOf(key);
+        if (inp.checked && idx < 0) next.push(key);
+        if (!inp.checked && idx >= 0) next.splice(idx, 1);
+        model = next;
+        window.ANSWER_STATE = model.slice();
+        scheduleRender();
+      });
+    });
+
+    // chrome API 模拟
+    window.chrome = {
+      runtime: {
+        id: 'mock-extension-2',
+        lastError: null,
+        onMessage: { addListener: function () {} },
+        sendMessage: function (msg, cb) {
+          setTimeout(function () {
+            if (msg.type === 'AA_GET_STATE') {
+              return cb({
+                ok: true, bankCount: 0, cacheCount: 0, stats: { today: 0, ai: 0 },
+                settings: {
+                  mode: 'auto',
+                  ai: { baseUrl: 'https://api.deepseek.com/v1', apiKey: 'mock', model: 'mock', temperature: 0, timeout: 45000, useSearch: false, jsonMode: true },
+                  search: { enabled: false, limit: 8, timeout: 15000 },
+                  behavior: { concurrency: 1, autoFill: true, skipAnswered: false, overwrite: true, autoSubmit: false, autoSubmitDelay: 8, saveToBank: false, cache: false, cacheDays: 30 },
+                  panel: { collapsed: false }
+                }
+              });
+            }
+            if (msg.type === 'AA_SOLVE') {
+              return cb({ ok: true, answer: 'AC', confidence: 0.95, source: 'ai', sourceName: 'AI', reason: '模拟' });
+            }
+            return cb({ ok: true });
+          }, 30);
+        }
+      }
+    };
+  </script>
+
+  <script src="../lib/core.js"></script>
+  <script src="../content/content.js"></script>
+  <script>
+    (async function () {
+      var out = document.getElementById('test-output');
+      function waitFor(fn, ms, label) {
+        return new Promise(function (resolve, reject) {
+          var start = Date.now();
+          (function tick() {
+            var v = false;
+            try { v = fn(); } catch (e) { v = false; }
+            if (v) return resolve(v);
+            if (Date.now() - start > ms) return reject(new Error('超时：' + label));
+            setTimeout(tick, 60);
+          })();
+        });
+      }
+      try {
+        await waitFor(function () { return window.__AA_TEST__; }, 9000, '初始化');
+        window.__AA_TEST__.scan();
+        window.__AA_TEST__.solveAll();
+        await waitFor(function () {
+          var r = window.__AA_TEST__.getResults();
+          var keys = Object.keys(r);
+          return keys.length === 1 && r[keys[0]].status === 'done' && !window.__AA_TEST__.isBusy();
+        }, 15000, '解题');
+        await window.__AA_TEST__.fillAll();
+        await waitFor(function () {
+          var checked = Array.prototype.slice.call(document.querySelectorAll('input[name="q201"]:checked')).map(function (i) { return i.value; }).sort().join('');
+          return checked === 'AC';
+        }, 6000, '勾选 A+C');
+
+        var checked = Array.prototype.slice.call(document.querySelectorAll('input[name="q201"]:checked')).map(function (i) { return i.value; }).sort();
+        var state = window.ANSWER_STATE.slice().sort();
+        var pass = checked.join('') === 'AC' && state.join('') === 'AC';
+        out.textContent = (pass ? 'RESULT: PASS' : 'RESULT: FAIL') +
+          '\nDOM checked: ' + checked.join(',') +
+          '\nVue model: ' + state.join(',');
+        out.setAttribute('data-result', pass ? 'PASS' : 'FAIL');
+      } catch (e) {
+        out.textContent = 'RESULT: FAIL\n' + (e && e.stack ? e.stack : e);
+        out.setAttribute('data-result', 'FAIL');
+      }
+    })();
+  </script>
+</body>
+</html>
