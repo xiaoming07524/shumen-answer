@@ -1,5 +1,5 @@
 'use strict';
-/* 真实扩展冒烟测试：连接到 Edge/Chrome 的 service worker，验证后台解题链路。
+/* 真实扩展冒烟测试：验证 service worker、题库解题、版本、双模型自动勾选和设置页。
  * 用法：node test/extension-smoke.js <cdp-port>
  */
 const port = process.argv[2] || '9338';
@@ -33,7 +33,7 @@ function connect(url) {
       },
       close() { try { ws.close(); } catch (e) { /* ignore */ } }
     });
-    ws.onerror = (e) => reject(new Error('WS 连接失败'));
+    ws.onerror = () => reject(new Error('WS 连接失败'));
     ws.onmessage = (e) => {
       let msg;
       try { msg = JSON.parse(e.data); } catch (err) { return; }
@@ -110,11 +110,10 @@ function connect(url) {
   console.log('多选题:', JSON.stringify(value.multi));
   console.log('填空题:', JSON.stringify(value.fill));
 
-  // 再通过扩展页面发消息，验证 runtime 消息链路
-  const opt = targets.find((t) => t.type === 'page' && /\/options\/options\.html$/.test(t.url));
+  // 再通过扩展页面发消息，验证 runtime 消息链路、版本和双模型自动勾选
   let ui = null;
-  if (opt) {
-    const cdp2 = await connect(opt.webSocketDebuggerUrl);
+  if (optPage) {
+    const cdp2 = await connect(optPage.webSocketDebuggerUrl);
     await cdp2.send('Runtime.enable');
     const uiOut = await cdp2.send('Runtime.evaluate', {
       expression: `(async () => {
@@ -154,7 +153,9 @@ function connect(url) {
   const ok = value.single && value.single.ok && value.single.answer === 'A' && value.single.source === 'bank' &&
     value.multi && value.multi.ok && value.multi.answer === 'AC' &&
     value.fill && value.fill.ok && Array.isArray(value.fill.answer) && value.fill.answer.join('|') === '北京|上海' &&
-    ui && ui.state && ui.state.ok && ui.state.version === '1.0.5' && ui.state.settings.dual.enabled === true && ui.formDual === true && ui.solved && ui.solved.answer === 'A' && ui.modeRadios === 4 && ui.hasSaveBtn && ui.hasDualToggle && ui.hasModelB && !ui.formError;
+    ui && ui.state && ui.state.ok && ui.state.version === '1.0.6' && ui.state.settings.dual.enabled === true &&
+    ui.formDual === true && ui.solved && ui.solved.answer === 'A' && ui.modeRadios === 4 &&
+    ui.hasSaveBtn && ui.hasDualToggle && ui.hasModelB && !ui.formError;
 
   cdp.close();
   if (!ok) {

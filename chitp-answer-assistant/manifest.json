@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "作业助手 · ChitP",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "面向 stu.chitp.harbourmooc.com 的作业答题助手：识别题目、题库/必应/AI 搜索答案、自动填入并可选提交。",
   "minimum_chrome_version": "109",
   "permissions": [
